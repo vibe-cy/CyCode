@@ -1,0 +1,66 @@
+import { Tool, ToolRegistry, ToolDefinition, ToolContext } from "./types.js";
+import { readFileTool } from "./tools/read-file.js";
+import { editFileTool } from "./tools/edit-file.js";
+import { bashTool } from "./tools/bash.js";
+import { grepTool } from "./tools/grep.js";
+import { globTool } from "./tools/glob.js";
+
+export function createToolRegistry(): ToolRegistry {
+  const tools = new Map<string, Tool>();
+
+  function register(tool: Tool) {
+    tools.set(tool.name, tool);
+  }
+
+  register(readFileTool);
+  register(editFileTool);
+  register(bashTool);
+  register(grepTool);
+  register(globTool);
+
+  return {
+    list(): Tool[] {
+      return Array.from(tools.values());
+    },
+
+    get(name: string): Tool | undefined {
+      return tools.get(name);
+    },
+
+    toDefinitions(): ToolDefinition[] {
+      return Array.from(tools.values()).map((t) => ({
+        type: "function" as const,
+        function: {
+          name: t.name,
+          description: t.description,
+          parameters: t.parameters,
+        },
+      }));
+    },
+  };
+}
+
+export async function executeTool(
+  toolCall: { id?: string; function: { name: string; arguments: string } },
+  registry: ToolRegistry,
+  ctx: ToolContext
+): Promise<{ tool_call_id: string; output: string }> {
+  const tool = registry.get(toolCall.function.name);
+  if (!tool) {
+    return {
+      tool_call_id: toolCall.id || "unknown",
+      output: `Error: Unknown tool "${toolCall.function.name}"`,
+    };
+  }
+
+  try {
+    const args = JSON.parse(toolCall.function.arguments);
+    const output = await tool.execute(args, ctx);
+    return { tool_call_id: toolCall.id || "unknown", output };
+  } catch (e: unknown) {
+    return {
+      tool_call_id: toolCall.id || "unknown",
+      output: `Error: ${e instanceof Error ? e.message : String(e)}`,
+    };
+  }
+}

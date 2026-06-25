@@ -1,0 +1,26 @@
+{
+  "name": "cycode",
+  "version": "0.1.0",
+  "description": "Minimal AI coding agent with OpenAI-compatible API",
+  "type": "module",
+  "main": "dist/cli.js",
+  "bin": {
+    "cycode": "dist/cli.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/cli.js",
+    "dev": "tsc && node dist/cli.js"
+  },
+  "dependencies": {
+    "chalk": "^5.3.0",
+    "commander": "^12.1.0",
+    "dotenv": "^16.4.5",
+    "glob": "^13.0.6",
+    "openai": "^4.70.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.6.0"
+  }
+}
