@@ -1,24 +1,40 @@
-import { Tool, ToolRegistry, ToolDefinition, ToolContext } from "./types.js";
+import { AgentConfig, Tool, ToolRegistry, ToolDefinition, ToolContext } from "./types.js";
 import { readFileTool } from "./tools/read-file.js";
 import { editFileTool } from "./tools/edit-file.js";
+import { writeFileTool } from "./tools/write-file.js";
 import { bashTool } from "./tools/bash.js";
 import { grepTool } from "./tools/grep.js";
 import { globTool } from "./tools/glob.js";
+import { createAgentTool } from "./tools/agent.js";
+import { loadConfig } from "./config.js";
 
-export function createToolRegistry(): ToolRegistry {
+function fallbackConfig(): AgentConfig {
+  return loadConfig({
+    apiKey:
+      process.env.CYCODE_API_KEY ||
+      process.env.OPENAI_API_KEY ||
+      process.env.DEEPSEEK_API_KEY ||
+      process.env.DASHSCOPE_API_KEY ||
+      "placeholder",
+  });
+}
+
+export function createToolRegistry(config = fallbackConfig(), excluded = new Set<string>()): ToolRegistry {
   const tools = new Map<string, Tool>();
 
   function register(tool: Tool) {
+    if (excluded.has(tool.name)) return;
     tools.set(tool.name, tool);
   }
 
   register(readFileTool);
   register(editFileTool);
+  register(writeFileTool);
   register(bashTool);
   register(grepTool);
   register(globTool);
 
-  return {
+  const registry: ToolRegistry = {
     list(): Tool[] {
       return Array.from(tools.values());
     },
@@ -37,7 +53,15 @@ export function createToolRegistry(): ToolRegistry {
         },
       }));
     },
+
+    without(name: string): ToolRegistry {
+      return createToolRegistry(config, new Set([...excluded, name]));
+    },
   };
+
+  register(createAgentTool(config, registry));
+
+  return registry;
 }
 
 export async function executeTool(

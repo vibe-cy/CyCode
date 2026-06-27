@@ -3,6 +3,41 @@ import { readFile, writeFile } from "fs/promises";
 import { resolve, dirname } from "path";
 import { mkdir } from "fs/promises";
 
+export const changedFiles = new Set<string>();
+
+function unifiedDiff(oldText: string, newText: string, filename: string): string {
+  const oldLines = oldText.split("\n");
+  const newLines = newText.split("\n");
+  const result: string[] = [];
+  let i = 0;
+  let j = 0;
+
+  while (i < oldLines.length || j < newLines.length) {
+    if (i < oldLines.length && j < newLines.length && oldLines[i] === newLines[j]) {
+      i++;
+      j++;
+      continue;
+    }
+
+    const oldStart = i;
+    const newStart = j;
+    while (i < oldLines.length && (j >= newLines.length || oldLines[i] !== newLines[j])) i++;
+    while (j < newLines.length && (oldStart >= oldLines.length || oldLines[oldStart] !== newLines[j])) j++;
+
+    const oldChunk = oldLines.slice(oldStart, i);
+    const newChunk = newLines.slice(newStart, j);
+    if (oldChunk.length || newChunk.length) {
+      result.push(`@@ -${oldStart + 1},${oldChunk.length} +${newStart + 1},${newChunk.length} @@`);
+      for (const line of oldChunk) result.push(`-${line}`);
+      for (const line of newChunk) result.push(`+${line}`);
+    }
+  }
+
+  const body = result.join("\n") || "(no line changes)";
+  const diff = `--- a/${filename}\n+++ b/${filename}\n${body}`;
+  return diff.length > 3000 ? diff.slice(0, 2500) + "\n... (diff truncated)" : diff;
+}
+
 export const editFileTool: Tool = {
   name: "edit_file",
   description: "Replace text in a file. Must include at least 3 lines of context before and after the target text.",
@@ -42,9 +77,8 @@ export const editFileTool: Tool = {
 
     const newContent = content.replace(oldStr, newStr);
     await writeFile(filePath, newContent, "utf-8");
+    changedFiles.add(filePath);
 
-    const added = newStr.split("\n").length - oldStr.split("\n").length;
-    const sign = added >= 0 ? "+" : "";
-    return `Successfully edited ${filePath} (${sign}${added} lines)`;
+    return `Edited ${filePath}\n${unifiedDiff(content, newContent, filePath)}`;
   },
 };

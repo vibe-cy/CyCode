@@ -10,6 +10,7 @@
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
     "declaration": true,
+    "jsx": "react-jsx",
     "sourceMap": true
   },
   "include": ["src/**/*"],

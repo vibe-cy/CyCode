@@ -6,6 +6,10 @@ dist/
 !.env.example
 
 .qwen/
+.codex/
+.agents/
+
+docs/
 
 .DS_Store
 npm-debug.log*

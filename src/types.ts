@@ -11,10 +11,13 @@ export interface ToolResult {
 
 export interface AgentConfig {
   model: string;
-  baseUrl: string;
+  baseUrl?: string;
   apiKey: string;
   maxTurns: number;
   workingDir: string;
+  maxTokens: number;
+  temperature: number;
+  maxContextTokens: number;
 }
 
 export interface ToolContext {
@@ -32,4 +35,5 @@ export interface ToolRegistry {
   list(): Tool[];
   get(name: string): Tool | undefined;
   toDefinitions(): ToolDefinition[];
+  without(name: string): ToolRegistry;
 }
